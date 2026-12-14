@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kafka — лабораторная 4</title>
+    <style>
+        body { font: 16px Arial, sans-serif; max-width: 760px; margin: 35px auto; padding: 0 16px; }
+        input { width: 410px; max-width: 75%; padding: 7px; }
+        select, button { padding: 7px 12px; }
+        button { cursor: pointer; }
+        #producer-form { margin: 16px 0; }
+        #status { width: 520px; max-width: 95%; padding: 5px; background: #eef5f6; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+        #console { width: 520px; max-width: 95%; height: 240px; overflow-y: auto; background: #ABEBEF; border: 1px solid #ccc; padding: 5px; overflow-wrap: anywhere; }
+        #console p, #console pre { margin: 0; white-space: pre-wrap; font: inherit; }
+    </style>
+</head>
+<body>
+    <h1>KAFKA</h1>
+    <form action="./"><button type="submit">На главную</button></form>
+    <pre id="status">Загрузка…</pre>
+    <form id="producer-form">
+        <select id="producer" aria-label="Producer"><option value="1">Producer 1</option><option value="2">Producer 2</option></select>
+        <input id="expression" aria-label="Выражение" value="2+4*7" maxlength="500" required>
+        <button id="send" type="submit">Отправить</button>
+    </form>
+    <div id="console" aria-live="polite">
+        <pre id="sent" hidden></pre>
+        <p id="error"></p>
+        <div id="messages"></div>
+    </div>
+    <script>
+        const status = document.getElementById('status');
+        const error = document.getElementById('error');
+        let sending = false;
+        let allowed = false;
+        async function refresh() {
+            try {
+                const response = await fetch('api/kafka/status');
+                const settings = await response.json();
+                if (!response.ok) throw new Error(settings.error);
+                status.textContent = 'Брокер: ' + settings.broker
+                    + '\nТопик: ' + settings.topic
+                    + '\nУчастник: ' + settings.member
+                    + '\nРоль: ' + settings.role
+                    + '\nConsumer group: ' + settings.group
+                    + '\nProducers: ' + settings.producerCount
+                    + '\nConsumers: ' + settings.activeConsumers
+                    + '\nПартиции: ' + JSON.stringify(settings.assignments)
+                    + '\nПолучено: ' + JSON.stringify(settings.consumed);
+                allowed = settings.canProduce;
+                const selector = document.getElementById('producer');
+                if (selector.options.length !== settings.producerCount) {
+                    selector.replaceChildren();
+                    for (let i = 1; i <= settings.producerCount; i++) {
+                        const option = document.createElement('option');
+                        option.value = i;
+                        option.textContent = 'Producer ' + i;
+                        selector.appendChild(option);
+                    }
+                }
+                document.getElementById('send').disabled = sending || !allowed;
+                const messagesResponse = await fetch('api/kafka/messages');
+                const messages = await messagesResponse.json();
+                if (!messagesResponse.ok) throw new Error(messages.error);
+                const rows = document.getElementById('messages');
+                rows.replaceChildren();
+                for (const message of messages) {
+                    const row = document.createElement('p');
+                    row.textContent = message.consumer + ' [' + message.partition + '/' + message.offset + ']: ' + message.value;
+                    rows.appendChild(row);
+                }
+                error.textContent = settings.lastError ? 'Ошибка: ' + settings.lastError : '';
+            } catch (ex) { error.textContent = 'Ошибка: ' + ex.message; }
+            setTimeout(refresh, 2000);
+        }
+        document.getElementById('producer-form').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            sending = true;
+            document.getElementById('send').disabled = true;
+            const output = document.getElementById('sent');
+            output.hidden = false;
+            output.textContent = 'Отправка…';
+            try {
+                const response = await fetch('api/kafka/messages', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ expression: document.getElementById('expression').value,
+                        producer: Number(document.getElementById('producer').value) })
+                });
+                const result = await response.json();
+                output.textContent = response.ok
+                    ? JSON.stringify(result, null, 2)
+                    : 'Ошибка: ' + result.error;
+            } catch (ex) { output.textContent = 'Ошибка: ' + ex.message; }
+            finally { sending = false; document.getElementById('send').disabled = !allowed; }
+        });
+        refresh();
+    </script>
+</body>
+</html>

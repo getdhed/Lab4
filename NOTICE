@@ -1,0 +1,6 @@
+The WebSocket chat example is based on Apache Tomcat's ChatAnnotation.java
+and chat.xhtml, reproduced in the laboratory assignment.
+Copyright The Apache Software Foundation.
+Licensed under the Apache License, Version 2.0.
+The complete license is included with runtime/apache-tomcat-9.0.111/LICENSE.
+https://www.apache.org/licenses/LICENSE-2.0

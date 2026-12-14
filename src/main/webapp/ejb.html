@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Remote EJB — лабораторная 4</title>
+    <style>
+        body { font: 16px Arial, sans-serif; max-width: 760px; margin: 35px auto; padding: 0 16px; }
+        input { width: 410px; max-width: 75%; padding: 7px; }
+        button { padding: 7px 12px; cursor: pointer; }
+        #ejb-form { margin: 16px 0; }
+        pre { width: 520px; max-width: 95%; height: 240px; overflow-y: auto; background: #ABEBEF; border: 1px solid #ccc; padding: 5px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+        #status { height: auto; background: #eef5f6; }
+    </style>
+</head>
+<body>
+    <h1>REMOTE EJB</h1>
+    <form action="./"><button type="submit">На главную</button></form>
+    <pre id="status">Загрузка…</pre>
+    <form id="ejb-form">
+        <input id="expression" aria-label="Выражение" value="2+4*7" maxlength="500" required>
+        <button id="send" type="submit">Вызвать EJB</button>
+    </form>
+    <pre id="result" aria-live="polite"></pre>
+    <script>
+        const output = document.getElementById('result');
+        const button = document.getElementById('send');
+        fetch('api/ejb/status').then(async response => {
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error);
+            document.getElementById('status').textContent = 'Подключение: ' + (data.enabled ? 'включено' : 'выключено')
+                + '\nХост: ' + (data.host || 'не указан')
+                + '\nIIOP-порт: ' + data.port
+                + '\nJNDI: ' + data.jndi
+                + '\nИнтерфейс: ' + data.interface;
+        }).catch(error => document.getElementById('status').textContent = 'Ошибка: ' + error.message);
+        document.getElementById('ejb-form').addEventListener('submit', async event => {
+            event.preventDefault();
+            button.disabled = true;
+            output.textContent = 'Ожидание ответа удалённого EJB…';
+            try {
+                const response = await fetch('api/ejb/calculate', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({expression: document.getElementById('expression').value})
+                });
+                const result = await response.json();
+                output.textContent = response.ok ? result.expression + ' = ' + result.result : 'Ошибка: ' + result.error;
+            } catch (error) { output.textContent = 'Ошибка связи: ' + error.message; }
+            finally { button.disabled = false; }
+        });
+    </script>
+</body>
+</html>

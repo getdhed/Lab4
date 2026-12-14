@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+    <action>
+        <actionName>run</actionName>
+        <packagings><packaging>war</packaging></packagings>
+        <goals><goal>package</goal><goal>exec:exec</goal></goals>
+        <properties>
+            <exec.executable>powershell.exe</exec.executable>
+            <exec.args>-NoProfile -ExecutionPolicy Bypass -File "${project.basedir}/scripts/run.ps1" -SkipBuild -OpenBrowser</exec.args>
+        </properties>
+    </action>
+    <action>
+        <actionName>clean</actionName>
+        <goals><goal>clean</goal></goals>
+    </action>
+    <action>
+        <actionName>build</actionName>
+        <goals><goal>install</goal></goals>
+    </action>
+    <action>
+        <actionName>rebuild</actionName>
+        <goals><goal>clean</goal><goal>install</goal></goals>
+    </action>
+</actions>

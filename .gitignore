@@ -1,0 +1,9 @@
+target/
+runtime/
+.m2/
+test-results/
+nbproject/private/
+/KufarApp/
+/Исправленные отчёты/
+/*.docx
+/reference/lab-assignment.txt

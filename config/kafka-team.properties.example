@@ -1,0 +1,12 @@
+# Copy to kafka.properties after receiving the actual addresses of the three brokers.
+bootstrap.servers=BROKER1_IP:9092,BROKER2_IP:9092,BROKER3_IP:9092
+start.local.broker=false
+topic=lab4-messages
+# Separate consumer group so this laptop receives every message.
+group.id=group-nazar
+member.id=nazar
+# Set producer, consumer, or both according to your assigned role.
+role=producer
+producer.count=1
+consumer.count=1
+create.topic=false

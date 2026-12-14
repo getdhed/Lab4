@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Лабораторная работа 4 — вариант 1</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 760px; margin: 35px auto; padding: 0 16px; }
+        input { padding: 7px; width: 260px; max-width: 80%; }
+        button { padding: 7px 12px; cursor: pointer; }
+        pre { padding: 12px; background: #eef5f6; white-space: pre-wrap; }
+        section { margin-bottom: 30px; }
+    </style>
+</head>
+<body>
+    <section>
+        <h2>КАЛЬКУЛЯТОР</h2>
+        <form id="calculator">
+            <input id="expression" name="expression" aria-label="Выражение" value="2+4*7" maxlength="500" required>
+            <button type="submit">Вычислить</button>
+        </form>
+        <pre id="result" aria-live="polite" hidden></pre>
+        <p><a href="api/time" target="_blank">Текущее время</a></p>
+    </section>
+    <section>
+        <h2>WEBSOCKET</h2>
+        <form action="websocket/chat.xhtml">
+            <button type="submit">Перейти</button>
+        </form>
+    </section>
+    <section>
+        <h2>KAFKA</h2>
+        <form action="kafka.html">
+            <button type="submit">Перейти</button>
+        </form>
+    </section>
+    <section>
+        <h2>REMOTE EJB</h2>
+        <form action="ejb.html">
+            <button type="submit">Перейти</button>
+        </form>
+    </section>
+    <script>
+        document.getElementById('calculator').addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const result = document.getElementById('result');
+            result.hidden = false;
+            const expression = document.getElementById('expression').value;
+            try {
+                const response = await fetch('api/calculate?expression=' + encodeURIComponent(expression));
+                const data = await response.json();
+                result.textContent = response.ok
+                    ? data.expression + ' = ' + data.result + '\n\n' + JSON.stringify(data, null, 2)
+                    : 'Ошибка: ' + data.error;
+            } catch (error) {
+                result.textContent = 'Не удалось связаться с REST-сервисом.';
+            }
+        });
+    </script>
+</body>
+</html>
