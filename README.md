@@ -36,7 +36,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\run.ps1 -OpenBro
 
 Maven берётся из установленного NetBeans: `C:\Program Files\Apache NetBeans\java\maven`. При другом расположении NetBeans нужно поправить этот путь в `scripts/build.ps1` или добавить Maven в PATH.
 
-Библиотеки Maven хранятся в `.m2/repository` внутри проекта. После первой успешной сборки зависимости для обычного запуска уже доступны локально. Папки `runtime` и `.m2` нужны для запуска на этом компьютере; при их удалении потребуется интернет для повторной загрузки.
+Maven и NetBeans используют стандартный кэш зависимостей `%USERPROFILE%/.m2/repository`. При первой сборке Maven скачивает недостающие зависимости. Папка `runtime` содержит локальные JDK и Tomcat.
 
 ## Что показать на защите
 

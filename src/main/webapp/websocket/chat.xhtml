@@ -21,7 +21,9 @@
     <title>Лабораторная 4 — WebSocket</title>
     <style type="text/css"><![CDATA[
         body { font-family: Arial, sans-serif; max-width: 760px; margin: 35px auto; padding: 0 16px; }
-        input#chat { width: 410px; max-width: 75%; padding: 7px; }
+        input#chat, input#server { width: 410px; max-width: 75%; padding: 7px; }
+        #connection { margin-top: 16px; }
+        #connection-status { font-size: 0.9em; overflow-wrap: anywhere; }
         button { padding: 7px 12px; cursor: pointer; }
         .div-1 { background-color: #ABEBEF; }
         #console-container { width: 520px; max-width: 95%; }
@@ -41,48 +43,62 @@
         var Chat = {};
         Chat.socket = null;
 
-        Chat.connect = (function(host) {
-            if ('WebSocket' in window) {
-                Chat.socket = new WebSocket(host);
-            } else if ('MozWebSocket' in window) {
-                Chat.socket = new MozWebSocket(host);
-            } else {
-                Console.log('Error: WebSocket is not supported by this browser.');
-                return;
-            }
-            Chat.socket.onopen = function() {
-                document.getElementById('send').disabled = false;
-                document.getElementById('chat').onkeydown = function(event) {
-                    if (event.keyCode == 13) { Chat.sendMessage(); }
-                };
+        Chat.connect = function(address) {
+            var socket = new WebSocket(address);
+            var previous = Chat.socket;
+            Chat.socket = socket;
+            if (previous) { previous.close(); }
+            var status = document.getElementById('connection-status');
+            var send = document.getElementById('send');
+            send.disabled = true;
+            document.getElementById('console').textContent = '';
+            status.textContent = 'Подключение: ' + address;
+            socket.onopen = function() {
+                if (Chat.socket !== socket) { return; }
+                send.disabled = false;
+                status.textContent = 'Подключено: ' + address;
             };
-            Chat.socket.onclose = function() {
-                document.getElementById('chat').onkeydown = null;
-                document.getElementById('send').disabled = true;
-                Console.log('Соединение закрыто. Обновите страницу.');
+            socket.onclose = function(event) {
+                if (Chat.socket !== socket) { return; }
+                send.disabled = true;
+                status.textContent = event.wasClean ? 'Соединение закрыто.'
+                    : 'Нет связи с ' + address;
             };
-            Chat.socket.onerror = function() {
-                Console.log('Ошибка WebSocket. Проверьте, запущен ли Tomcat.');
-            };
-            Chat.socket.onmessage = function(message) {
+            socket.onmessage = function(message) {
+                if (Chat.socket !== socket) { return; }
                 try {
                     var data = JSON.parse(message.data);
-                    Console.log(data.error ? 'Ошибка: ' + data.error : data.expression + ' = ' + data.result);
+                    if (data && typeof data.error === 'string') {
+                        Console.log('Ошибка: ' + data.error);
+                        return;
+                    }
+                    if (data && typeof data.expression === 'string' && data.result !== undefined) {
+                        Console.log(data.expression + ' = ' + data.result);
+                        return;
+                    }
                 } catch (error) {
-                    Console.log(message.data);
+                    // Plain text is also a valid chat message.
                 }
+                Console.log(message.data);
             };
-        });
+        };
 
-        Chat.initialize = function() {
-            // Контекст приложения определяется из адреса, поэтому работает и в /TimeService.
+        Chat.address = function(input) {
+            var protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
             var context = window.location.pathname.substring(0,
                 window.location.pathname.length - '/websocket/chat.xhtml'.length);
-            if (window.location.protocol == 'http:') {
-                Chat.connect('ws://' + window.location.host + context + '/websocket/chat');
-            } else {
-                Chat.connect('wss://' + window.location.host + context + '/websocket/chat');
+            if (!input) {
+                return protocol + '//' + window.location.host + context + '/websocket/chat';
             }
+            var address = new URL(input.includes('://') ? input : protocol + '//' + input);
+            if (!['ws:', 'wss:'].includes(address.protocol) || address.username || address.password || address.hash) {
+                throw new Error('Введи IP, IP:порт или адрес ws:// / wss://.');
+            }
+            if (!input.includes('://')) {
+                if (!address.port) { address.port = '8079'; }
+                if (address.pathname === '/') { address.pathname = '/TimeService/websocket/chat'; }
+            }
+            return address.href;
         };
 
         Chat.sendMessage = (function() {
@@ -107,8 +123,19 @@
         });
 
         document.addEventListener('DOMContentLoaded', function() {
-            document.getElementById('send').onclick = Chat.sendMessage;
-            Chat.initialize();
+            document.getElementById('connection').onsubmit = function(event) {
+                event.preventDefault();
+                try {
+                    Chat.connect(Chat.address(document.getElementById('server').value.trim()));
+                } catch (error) {
+                    document.getElementById('connection-status').textContent = 'Проверь адрес WebSocket.';
+                }
+            };
+            document.getElementById('message-form').onsubmit = function(event) {
+                event.preventDefault();
+                Chat.sendMessage();
+            };
+            Chat.connect(Chat.address(''));
         }, false);
     ]]></script>
 </head>
@@ -117,10 +144,15 @@
     <form action="../">
         <button type="submit">На главную</button>
     </form>
-    <p>
+    <form id="connection">
+        <input type="text" id="server" aria-label="Адрес общего чата" placeholder="IP сервера или ws://адрес" value="10.196.73.149" />
+        <button type="submit">Подключиться</button>
+    </form>
+    <p id="connection-status" role="status"></p>
+    <form id="message-form">
         <input type="text" size="80" id="chat" aria-label="Сообщение" maxlength="500" />
-        <button id="send" type="button" disabled="disabled">Отправить</button>
-    </p>
+        <button id="send" type="submit" disabled="disabled">Отправить</button>
+    </form>
     <div id="console-container">
         <div id="console" class="div-1" aria-live="polite"></div>
     </div>
