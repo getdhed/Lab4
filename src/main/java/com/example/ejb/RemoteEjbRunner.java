@@ -19,6 +19,7 @@ public class RemoteEjbRunner {
         Properties environment = new Properties();
         environment.setProperty(Context.INITIAL_CONTEXT_FACTORY,
                 "com.sun.enterprise.naming.SerialInitContextFactory");
+        System.err.println("Looking up " + settings.getProperty("jndi.name"));
         Context context = new InitialContext(environment);
         try {
             Object reference = context.lookup(settings.getProperty("jndi.name"));
@@ -28,6 +29,7 @@ public class RemoteEjbRunner {
                         .invoke(null, reference, CalculatorRemote.class);
             }
             String expression = new String(System.in.readAllBytes(), StandardCharsets.UTF_8);
+            System.err.println("Calling CalculatorRemote.calculate");
             String result = ((CalculatorRemote) reference).calculate(expression);
             if (result == null) throw new IllegalStateException("EJB returned null.");
             Files.writeString(Path.of(args[1]), result, StandardCharsets.UTF_8);
