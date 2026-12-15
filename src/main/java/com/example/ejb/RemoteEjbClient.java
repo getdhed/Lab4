@@ -61,7 +61,7 @@ public class RemoteEjbClient {
                     "--add-modules", "ALL-MODULE-PATH"));
         }
         command.addAll(List.of("-cp", classes + java.io.File.pathSeparator + clientJar
-                + java.io.File.pathSeparator + home.resolve("modules/*"),
+                + java.io.File.pathSeparator + home.resolve("modules") + java.io.File.separator + "*",
                 RemoteEjbRunner.class.getName(), config.toAbsolutePath().toString()));
         Path output = Files.createTempFile("lab4-ejb-result-", ".txt");
         Path log = Files.createTempFile("lab4-ejb-client-", ".log");
